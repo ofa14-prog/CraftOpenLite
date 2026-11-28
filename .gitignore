@@ -12,3 +12,6 @@ usage.json
 build-activity.log
 checks/
 agent-session.jsonl
+.chromium/
+chromium/
+__pycache__/

@@ -57,7 +57,7 @@ class AgentRun extends EventEmitter {
     try {
       this.child = spawn(cmd.file, cmd.args, {
         cwd: this.o.cwd,
-        env: { ...process.env, ...this.o.env, NO_COLOR: '1', FORCE_COLOR: '0' },
+        env: { ...process.env, ...this.o.env, ...(cmd.env || {}), NO_COLOR: '1', FORCE_COLOR: '0' },
         stdio: ['pipe', 'pipe', 'pipe'],
         detached: !isWin,
         shell: useShell,

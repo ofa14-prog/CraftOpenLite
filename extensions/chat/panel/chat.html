@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat</title>
+  <link rel="stylesheet" href="chat.css">
+  <script src="../lib/markdown.js"></script>
+  <script type="module" src="chat.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="float-group">
+        <button class="round" id="btn-history" aria-label="Chat history" title="Chat history"></button>
+        <button class="round" id="btn-new" aria-label="Start new chat" title="Start new chat"></button>
+      </div>
+      <button class="float-round" id="btn-search" aria-label="Search current conversation" title="Search current conversation"></button>
+      <div class="find" id="find" hidden><input id="find-input" placeholder="Search this chat" spellcheck="false"><span id="find-count"></span></div>
+    </header>
+    <main id="scroll" class="scroll">
+      <div id="thread" class="thread"></div>
+    </main>
+    <button class="to-bottom" id="to-bottom" aria-label="Scroll to bottom" hidden></button>
+    <footer class="composer-wrap">
+      <div class="ac" id="ac" role="listbox" hidden></div>
+      <div class="menu" id="menu" hidden></div>
+      <form class="composer" id="composer">
+        <div class="chips" id="chips"></div>
+        <div class="editor"><textarea id="input" rows="1" placeholder="Ask anything, @ for context, / for commands" spellcheck="true"></textarea></div>
+        <div class="bar">
+          <button type="button" class="tool" id="btn-context" aria-label="Add context" title="Add context (@)"></button>
+          <button type="button" class="tool" id="btn-slash" aria-label="Select command" title="Commands (/)"></button>
+          <button type="button" class="tool" id="btn-shot" aria-label="Attach this tab" title="Attach the page you are on"></button>
+          <button type="button" class="tool" id="btn-mode" aria-label="Action approval mode" title="Action approval mode"></button>
+          <span class="grow"></span>
+          <button type="button" class="model" id="btn-model" aria-label="Agent and model"></button>
+          <button type="submit" class="send" id="btn-send" aria-label="Send" disabled></button>
+        </div>
+      </form>
+    </footer>
+    <section class="history" id="history" hidden>
+      <div class="history-head">
+        <button class="round" id="btn-history-close" aria-label="Back to chat" title="Back to chat"></button>
+        <input id="history-search" placeholder="Search chats" spellcheck="false">
+      </div>
+      <div class="history-list" id="history-list"></div>
+    </section>
+  </div>
+</body>
+</html>

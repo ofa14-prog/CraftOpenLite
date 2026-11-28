@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "CraftOpenLite Chat",
+  "short_name": "Chat",
+  "version": "1.0.0",
+  "description": "Chat sidebar for Claude Code, Codex, Antigravity and OpenCode running on your computer.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvP7gQ8GjQPp4H25Urod5QQ3/srdRrO8joBLzugpzt2cIfsNxxg/guWzrbVMztF3Qxn1a0XneROYlpSWkMomuqRh2CsK91RBTgUn3HiZGkg29Cw/61uVHgNn39H8AVlL0LLCtWe91dMFDqDldwObHhA8wllVud7WVd9kFPGobxLmnRXZuyHC7HYToaXuJJ5NuHi/m6WU3XPNx6OI3ylM5uW/nL7UnOXfP747s7dLb+mk+DFTvyVe0nUmrIJVRQh9YjwK6dLVNyagn0hA1nvRm2hrVCtemhPKEmA2BFvdFlaQsZr7LkWoWFBnzHktqMzE3dbGegpFPZfxHogfUe64WrQIDAQAB",
+  "minimum_chrome_version": "120",
+  "permissions": ["sidePanel", "storage"],
+  "background": { "service_worker": "bg.js", "type": "module" },
+  "action": {
+    "default_title": "Chat",
+    "default_icon": { "16": "icons/chat-16.png", "32": "icons/chat-32.png", "48": "icons/chat-48.png" }
+  },
+  "side_panel": { "default_path": "panel/chat.html" },
+  "icons": { "16": "icons/logo-16.png", "32": "icons/logo-32.png", "48": "icons/logo-48.png", "128": "icons/logo-128.png" },
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Alt+Shift+E", "mac": "Alt+E" }, "description": "Show or hide the chat sidebar" }
+  },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' ws://127.0.0.1:* http://127.0.0.1:*" }
+}

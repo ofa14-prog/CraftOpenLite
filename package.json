@@ -136,5 +136,8 @@
       "category": "public.app-category.productivity"
     }
   },
-  "desktopName": "craftopenlite.desktop"
+  "desktopName": "craftopenlite.desktop",
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
 }

@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "CraftOpenLite",
+  "short_name": "CraftOpenLite",
+  "version": "1.0.0",
+  "description": "Spaces: separate workspaces for your AI agents inside CraftOpenLite, and the channel craft-browser uses.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1K/w9HkfXBNULoP5QRWAz1GvDKwNFlH0vattoeh82vRtlRpH8satocYn6gg5XxEnbNhcfSbjVRdNGDe5EEQM4SCsbv04d6Q1ejVU/M/hrzNOPNXhVMlxeWLhicKPUyPCJZ70ku+ZurZAylbBURyQsyXIvxthkQdspndL34Z3cLFlEovlQLViXW918xJNbSw+5aJhf5jXJCBi32rXTcqP+m3dBOHP7KSjwoKxgQW5iCjukT+W/++zuZ8l4Y+GxWYbDjUSzb0UlqrYLG+zIK+ndgCuicTZ+tS9MbJ+VgZxOIJrE9IFTc3odZmoetd+1UG+zb8E4nhlQvz2PSOit1iqewIDAQAB",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "tabs",
+    "windows",
+    "storage",
+    "debugger"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "bg.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Space",
+    "default_icon": {
+      "16": "icons/space-16.png",
+      "32": "icons/space-32.png",
+      "48": "icons/space-48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/logo-16.png",
+    "32": "icons/logo-32.png",
+    "48": "icons/logo-48.png",
+    "128": "icons/logo-128.png"
+  },
+  "commands": {
+    "open-spaces": {
+      "suggested_key": {
+        "default": "Alt+S",
+        "mac": "Alt+S"
+      },
+      "description": "Open the Space Manager"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' ws://127.0.0.1:* http://127.0.0.1:*"
+  }
+}

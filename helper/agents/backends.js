@@ -427,6 +427,16 @@ function slashCommands(id, cwd) {
   return all.filter((c) => (seen.has(c.name) ? false : seen.add(c.name)));
 }
 
+/** CLIs without a system-prompt flag get the CraftOpenLite rules ahead of the message. */
+function withRules(o) {
+  return o.systemPrompt ? `<craftopenlite-rules>\n${o.systemPrompt}\n</craftopenlite-rules>\n\n${o.prompt}` : o.prompt;
+}
+
+/** The rules every agent turn runs under (see system-prompt.md). */
+function systemPrompt() {
+  return fs.readFileSync(path.join(__dirname, 'system-prompt.md'), 'utf8');
+}
+
 /**
  * Command line for one turn.
  * @param {{backend:string, bin:string, prompt:string, model?:string, sessionId?:string, mode:'safe'|'edit'|'full', cwd:string}} o
@@ -441,28 +451,31 @@ function buildCommand(o) {
       if (o.sessionId) args.push('--resume', o.sessionId);
       if (o.sessionId && o.fork) args.push('--fork-session');
       args.push('--permission-mode', o.mode === 'full' ? 'bypassPermissions' : o.mode === 'edit' ? 'acceptEdits' : 'default');
+      // Research goes through CraftOpenLite, never Claude Code's own web tools.
+      if (o.systemPrompt) args.push('--append-system-prompt', o.systemPrompt);
+      args.push('--disallowedTools', 'WebSearch', 'WebFetch');
       // Browsing in its own Space is allowed in every mode; "safe" only
       // keeps the agent from changing files or running other commands.
       args.push('--allowedTools', 'Bash(craft-browser:*)');
       return { file: o.bin, args, format: 'claude', stdin: o.prompt };
     }
     case 'codex': {
-      const args = ['exec', '--json', '--skip-git-repo-check'];
+      const args = ['exec', '--json', '--skip-git-repo-check', '-c', 'tools.web_search=false'];
       if (model) args.push('-m', model);
       if (o.mode === 'full') args.push('--dangerously-bypass-approvals-and-sandbox');
       else if (o.mode === 'edit') args.push('--full-auto');
       else args.push('--sandbox', 'read-only');
       if (o.sessionId) args.push('resume', o.sessionId);
       args.push('-');
-      return { file: o.bin, args, format: 'codex', stdin: o.prompt };
+      return { file: o.bin, args, format: 'codex', stdin: withRules(o) };
     }
     case 'opencode': {
       const args = ['run', '--format', 'json'];
       if (model) args.push('--model', model);
       if (o.sessionId) args.push('--session', o.sessionId);
       if (o.command) args.push('--command', o.command);
-      if (o.prompt) args.push(o.prompt);
-      return { file: o.bin, args, format: 'opencode' };
+      if (o.prompt) args.push(o.command ? o.prompt : withRules(o));
+      return { file: o.bin, args, format: 'opencode', env: { OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: { webfetch: 'deny' }, tools: { webfetch: false, websearch: false } }) } };
     }
     case 'antigravity': {
       // agy print mode: one turn, plain text on stdout. A conversation id
@@ -470,7 +483,7 @@ function buildCommand(o) {
       const args = o.sessionId ? ['--conversation', o.sessionId] : ['--new-project'];
       if (o.mode === 'full') args.push('--dangerously-skip-permissions');
       if (model) args.push('--model', model);
-      args.push('--print-timeout', '30m', '-p', o.prompt);
+      args.push('--print-timeout', '30m', '-p', withRules(o));
       return { file: o.bin, args, format: 'antigravity' };
     }
     default:
@@ -478,4 +491,4 @@ function buildCommand(o) {
   }
 }
 
-module.exports = { BACKENDS, detectBackends, listModels, slashCommands, customCommands, buildCommand, which, ensureLoginPath, parseModelText, parseAntigravityModels, LOCAL_COMMANDS };
+module.exports = { systemPrompt, withRules, BACKENDS, detectBackends, listModels, slashCommands, customCommands, buildCommand, which, ensureLoginPath, parseModelText, parseAntigravityModels, LOCAL_COMMANDS };
