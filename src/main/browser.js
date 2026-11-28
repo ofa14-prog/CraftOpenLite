@@ -177,6 +177,9 @@ class Browser extends EventEmitter {
 
   /** Chrome UI popovers would hide behind the page view: swap in a still image while open. */
   async setOverlay(on) {
+    // Requests can overlap (a popover opened and closed quickly). The newest
+    // request wins: a slower "on" must not hide the page after an "off".
+    const seq = (this.overlaySeq = (this.overlaySeq || 0) + 1);
     const tab = this.displayedTab();
     let image = null;
     if (on && tab && !this.overlay) {
@@ -185,6 +188,7 @@ class Browser extends EventEmitter {
       } catch {
         image = null;
       }
+      if (seq !== this.overlaySeq) return null;
     }
     this.overlay = Boolean(on);
     this.layout();

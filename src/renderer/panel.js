@@ -695,10 +695,16 @@
   }
 
   // ================================================================ scrolling
+  // Only the person scrolling up stops the auto-scroll; content growing under
+  // the smooth scroll animation must not.
+  let lastScrollTop = 0;
   function onScroll(e) {
     const box = e.currentTarget;
-    P.stick = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
-    showJump(!P.stick);
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    if (nearBottom) P.stick = true;
+    else if (box.scrollTop < lastScrollTop - 2) P.stick = false;
+    lastScrollTop = box.scrollTop;
+    showJump(!P.stick && !nearBottom);
   }
 
   let scrollAnim = null;
