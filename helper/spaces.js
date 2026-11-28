@@ -188,6 +188,7 @@ class Spaces extends EventEmitter {
       message: space.message,
       agentActive: space.agentActive,
       windowId: space.windowId,
+      targets: space.tabOrder.slice(),
       tabCount: tabs.length,
       recentTabTitles: tabs.slice(-5).map((t) => t.title || t.url),
     };
@@ -396,7 +397,7 @@ class Spaces extends EventEmitter {
       await this.cdp.send('Browser.setWindowBounds', { windowId: space.windowId, bounds: { windowState: 'normal' } }).catch(() => {});
     }
     if (space.activeTabId) await this.cdp.send('Target.activateTarget', { targetId: space.activeTabId }).catch(() => {});
-    if (this.bridge && space.windowId) await this.bridge.call('focusWindow', { windowId: space.windowId }).catch(() => {});
+    if (this.bridge && space.activeTabId) await this.bridge.call('focusWindow', { targetId: space.activeTabId }).catch(() => {});
     return { shown: true };
   }
 
@@ -497,8 +498,8 @@ class Spaces extends EventEmitter {
       throw new SpaceError('CRAFT_PAGE_BUDGET_REACHED', `Space ${space.id} already has ${space.labels.size} Pages (budget ${PAGE_BUDGET}). Reuse a Page with goto() or close one.`);
     }
     let targetId = null;
-    if (this.bridge && space.windowId) {
-      const res = await this.bridge.call('createTab', { windowId: space.windowId, url: 'about:blank' }).catch(() => null);
+    if (this.bridge && space.tabOrder.length) {
+      const res = await this.bridge.call('createTab', { besideTargetId: space.tabOrder[0], url: 'about:blank' }).catch(() => null);
       targetId = res && res.targetId;
     }
     if (!targetId) {

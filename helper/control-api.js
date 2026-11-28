@@ -235,11 +235,11 @@ class ControlApi {
     const b = this.browser;
     switch (action) {
       case 'info':
-        return { label: tab.label, spaceId: space.id, targetId: String(tab.id), url: wc.getURL(), title: wc.getTitle(), loading: wc.isLoading(), openedBy: tab.openedBy };
+        return { label: tab.label, spaceId: space.id, targetId: String(tab.id), url: wc.getURL(), title: await actions.evaluate(wc, { expression: 'document.title' }).catch(() => wc.getTitle()), loading: wc.isLoading(), openedBy: tab.openedBy };
       case 'url':
         return wc.getURL();
       case 'title':
-        return wc.getTitle();
+        return actions.evaluate(wc, { expression: 'document.title' }).catch(() => wc.getTitle());
       case 'goto': {
         const url = toUrl(body.url);
         return actions.navigate(wc, url, body.timeout);

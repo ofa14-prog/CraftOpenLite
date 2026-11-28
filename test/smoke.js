@@ -6,7 +6,7 @@
  *      commands, chat history, @file mentions).
  *   2. A fake agent CLI streams Claude Code style JSON through AgentRun, so the
  *      chat events (init, text, tool, usage, done) are checked end to end.
- *   3. The real app is started (under xvfb-run on Linux when there is no
+ *   3. CraftOpenLite (Chromium + helper) is started (under xvfb-run on Linux when there is no
  *      display) and the control API is driven like an agent: create a Space,
  *      open a page, take a snapshot, fill and click, complete the Space.
  *
@@ -20,10 +20,10 @@ const http = require('node:http');
 const { spawn, spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const backends = require('../src/main/agents/backends');
-const { AgentRun } = require('../src/main/agents/runner');
-const { ChatStore } = require('../src/main/agents/chats');
-const mentions = require('../src/main/agents/mentions');
+const backends = require('../helper/agents/backends');
+const { AgentRun } = require('../helper/agents/runner');
+const { ChatStore } = require('../helper/agents/chats');
+const mentions = require('../helper/agents/mentions');
 
 const results = [];
 async function test(name, fn) {
@@ -142,12 +142,12 @@ process.stdin.on('end', () => {
     const real = backends.buildCommand;
     const events = [];
     const done = new Promise((resolve) => run.on('event', (e) => { events.push(e); if (e.type === 'done') resolve(); }));
-    require('../src/main/agents/backends').buildCommand = (o) => ({ ...real(o), file: process.execPath, args: [fake] });
+    require('../helper/agents/backends').buildCommand = (o) => ({ ...real(o), file: process.execPath, args: [fake] });
     try {
       run.start();
       await Promise.race([done, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 10000))]);
     } finally {
-      require('../src/main/agents/backends').buildCommand = real;
+      require('../helper/agents/backends').buildCommand = real;
     }
     const text = events.filter((e) => e.type === 'text').map((e) => e.delta).join('');
     assert.ok(text.includes('Hello from the fake CLI.'), text);
@@ -205,8 +205,12 @@ async function e2e() {
   console.log('app and control API');
   const home = path.join(tmp, 'state');
   const env = { ...process.env, CRAFT_BROWSER_HOME: home, CRAFT_USER_DATA: path.join(tmp, 'profile') };
+  if (!fs.existsSync(path.join(ROOT, '.chromium', 'chrome')) && !process.env.CRAFT_CHROMIUM) {
+    console.log('  skip app test: run `npm run chromium` first');
+    return;
+  }
   delete env.NODE_OPTIONS;
-  const startArgs = [path.join(ROOT, 'scripts', 'start.js')];
+  const startArgs = [path.join(ROOT, 'bin', 'craftopenlite.js'), '--window-size=1280,800'];
   const needsXvfb = process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY;
   if (needsXvfb && spawnSync('which', ['xvfb-run']).status !== 0) {
     console.log('  skip app test: no display and xvfb-run is not installed');

@@ -63,9 +63,25 @@ async function onMessage(msg) {
   }
 }
 
-function showSpaces({ list = [], agents = 0 }) {
+/** CDP and the extension number windows differently, so Spaces are matched through their tabs. */
+async function windowOfTarget(targetId) {
+  const t = (await chrome.debugger.getTargets()).find((x) => x.id === targetId);
+  if (!t || t.tabId === undefined) return null;
+  const tab = await chrome.tabs.get(t.tabId).catch(() => null);
+  return tab ? { tabId: tab.id, windowId: tab.windowId } : null;
+}
+
+async function showSpaces({ list = [], agents = 0 }) {
   spaceList = list;
-  agentWindowIds = new Set(list.filter((s) => s.id !== 0 && s.windowId).map((s) => s.windowId));
+  const ids = new Set();
+  for (const s of list) {
+    if (s.id === 0) continue;
+    for (const target of s.targets || []) {
+      const w = await windowOfTarget(target).catch(() => null);
+      if (w) ids.add(w.windowId);
+    }
+  }
+  agentWindowIds = ids;
   chrome.action.setBadgeText({ text: agents ? String(agents) : '' });
   chrome.action.setBadgeBackgroundColor({ color: '#1f1f1f' });
   chrome.action.setBadgeTextColor({ color: '#ffffff' });
@@ -89,8 +105,11 @@ async function targetIdForTab(tabId) {
 }
 
 const CALLS = {
-  async focusWindow({ windowId }) {
-    await chrome.windows.update(windowId, { focused: true, state: 'normal' });
+  async focusWindow({ targetId }) {
+    const w = await windowOfTarget(targetId);
+    if (!w) return false;
+    await chrome.windows.update(w.windowId, { focused: true, state: 'normal' });
+    await chrome.tabs.update(w.tabId, { active: true });
     return true;
   },
   async focusPersonWindow() {
@@ -98,8 +117,10 @@ const CALLS = {
     if (w) await chrome.windows.update(w.id, { focused: true, state: w.state === 'minimized' ? 'normal' : w.state });
     return true;
   },
-  async createTab({ windowId, url }) {
-    const tab = await chrome.tabs.create({ windowId, url: url || 'about:blank', active: true });
+  async createTab({ besideTargetId, url }) {
+    const w = await windowOfTarget(besideTargetId);
+    if (!w) throw new Error('Space window not found');
+    const tab = await chrome.tabs.create({ windowId: w.windowId, url: url || 'about:blank', active: true });
     return { tabId: tab.id, targetId: await targetIdForTab(tab.id) };
   },
   async capturePersonTab() {

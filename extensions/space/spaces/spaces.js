@@ -22,10 +22,27 @@ function el(tag, attrs = {}, ...kids) {
   return n;
 }
 
+const spaceWindows = new Map(); // space id -> extension window ids
+
+async function mapWindows() {
+  const targets = await chrome.debugger.getTargets();
+  const tabs = await chrome.tabs.query({});
+  spaceWindows.clear();
+  for (const s of spaces) {
+    const ids = new Set();
+    for (const t of s.targets || []) {
+      const info = targets.find((x) => x.id === t);
+      const tab = info && tabs.find((x) => x.id === info.tabId);
+      if (tab) ids.add(tab.windowId);
+    }
+    spaceWindows.set(s.id, ids);
+  }
+}
+
 function isCurrent(s) {
-  if (!fromWindow) return s.id === 0;
-  if (s.windowId === fromWindow) return true;
-  return s.id === 0 && !spaces.some((x) => x.windowId === fromWindow);
+  const inAgentSpace = spaces.some((x) => x.id !== 0 && spaceWindows.get(x.id) && spaceWindows.get(x.id).has(fromWindow));
+  if (s.id === 0) return !inAgentSpace;
+  return Boolean(spaceWindows.get(s.id) && spaceWindows.get(s.id).has(fromWindow));
 }
 
 function render() {
@@ -101,8 +118,9 @@ document.addEventListener('keyup', (e) => {
 });
 window.addEventListener('blur', () => setTimeout(() => window.close(), 150));
 
-on('spaces', ({ list }) => {
+on('spaces', async ({ list }) => {
   spaces = list;
+  await mapWindows().catch(() => {});
   render();
 });
 
@@ -110,6 +128,7 @@ on('spaces', ({ list }) => {
   const [{ list }, info] = await Promise.all([call('spaces:list'), call('ui:info')]);
   profile = info.profileName || '';
   spaces = list;
+  await mapWindows().catch(() => {});
   sel = Math.max(0, spaces.findIndex(isCurrent));
   render();
   loadThumbs();

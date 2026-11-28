@@ -1,140 +1,26 @@
 {
   "name": "craftopenlite",
-  "productName": "CraftOpenLite",
   "version": "1.0.0",
-  "description": "CraftOpenLite, a Chromium browser where you and your AI agents work side by side in separate Spaces, with a built-in AI agent panel.",
+  "description": "CraftOpenLite: a Chromium browser where you and your AI agents work side by side in separate Spaces, with an agent chat sidebar.",
   "license": "MIT",
   "author": {
     "name": "CraftOpenLite contributors",
     "email": "craftopenlite@users.noreply.github.com"
   },
   "homepage": "https://github.com/ofa14-prog/CraftOpenLite",
-  "main": "src/main/main.js",
+  "main": "helper/main.js",
   "bin": {
+    "craftopenlite": "bin/craftopenlite.js",
     "craft-browser": "bin/craft-browser.js"
   },
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "start": "node scripts/start.js",
-    "build": "node scripts/check.js",
+    "chromium": "node browser/fetch-chromium.js",
+    "start": "node bin/craftopenlite.js",
     "test": "node test/smoke.js",
-    "icons": "node scripts/make-icons.js",
-    "screenshot": "node scripts/start.js --screenshot shots/now.png",
-    "dist": "npm run build && electron-builder",
-    "dist:linux": "npm run build && electron-builder --linux AppImage deb rpm tar.gz",
-    "dist:win": "npm run build && electron-builder --win nsis zip",
-    "dist:mac": "npm run build && electron-builder --mac dmg zip"
-  },
-  "devDependencies": {
-    "electron": "^45.5.0",
-    "electron-builder": "^26.18.0"
-  },
-  "build": {
-    "appId": "app.craftopenlite.browser",
-    "productName": "CraftOpenLite",
-    "executableName": "craftopenlite",
-    "copyright": "Copyright © 2026 CraftOpenLite contributors",
-    "directories": {
-      "output": "dist",
-      "buildResources": "build"
-    },
-    "files": [
-      "src/**/*",
-      "bin/**/*",
-      "skills/**/*",
-      "build/icons/**/*",
-      "package.json"
-    ],
-    "extraResources": [
-      {
-        "from": "bin",
-        "to": "bin"
-      },
-      {
-        "from": "skills",
-        "to": "skills"
-      }
-    ],
-    "protocols": [
-      {
-        "name": "Web pages",
-        "schemes": [
-          "http",
-          "https"
-        ]
-      }
-    ],
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb",
-        "rpm",
-        "tar.gz"
-      ],
-      "icon": "build/icons",
-      "category": "Network;WebBrowser",
-      "maintainer": "CraftOpenLite contributors <craftopenlite@users.noreply.github.com>",
-      "vendor": "CraftOpenLite",
-      "synopsis": "Browser for you and your AI agents",
-      "mimeTypes": [
-        "text/html",
-        "application/xhtml+xml",
-        "x-scheme-handler/http",
-        "x-scheme-handler/https"
-      ],
-      "desktop": {
-        "entry": {
-          "Name": "CraftOpenLite",
-          "GenericName": "Web Browser",
-          "Comment": "Browse the web side by side with your AI agents",
-          "Categories": "Network;WebBrowser;",
-          "Keywords": "browser;web;agent;ai;",
-          "StartupWMClass": "CraftOpenLite",
-          "Terminal": "false"
-        }
-      },
-      "syncDesktopName": true
-    },
-    "deb": {
-      "depends": [
-        "libgtk-3-0",
-        "libnss3",
-        "libxss1",
-        "libxtst6",
-        "xdg-utils",
-        "libatspi2.0-0",
-        "libuuid1",
-        "libsecret-1-0"
-      ]
-    },
-    "rpm": {
-      "depends": [
-        "gtk3",
-        "nss",
-        "libXScrnSaver",
-        "libXtst",
-        "xdg-utils",
-        "at-spi2-core",
-        "libuuid"
-      ]
-    },
-    "win": {
-      "target": [
-        "nsis",
-        "zip"
-      ],
-      "icon": "build/icon.png"
-    },
-    "mac": {
-      "target": [
-        "dmg",
-        "zip"
-      ],
-      "icon": "build/icon.png",
-      "category": "public.app-category.productivity"
-    }
+    "dist:linux": "node browser/package-linux.js"
   },
   "desktopName": "craftopenlite.desktop",
   "dependencies": {
