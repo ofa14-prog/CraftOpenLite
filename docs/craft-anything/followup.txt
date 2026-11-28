@@ -1,0 +1,11 @@
+Deep study follow-up. The real ego lite app is now unpacked from the official macOS package at:
+  /tmp/claude-0/-home-user-CraftOpenLite/66627689-3693-5056-b58d-44631ba53874/scratchpad/pkgs/mac/app/ego lite.app
+Key parts (Deep mode, read them with the Craft Anything tools and directly):
+- Contents/Frameworks/ego Framework.framework/Versions/0.6.4.22/Resources/local-ego-daemon/  (Node daemon: index.mjs, runtime/*.mjs, db-migrations/, client/ = the "ego home" React chat UI with chatbot-layout, omnibox, shiki code highlighting, KaTeX, mermaid, file-type icons)
+- runtime/ shows the agent backends ego lite itself drives: codex (codex app-server), opencode, antigravity (antigravity-cli), claude-code (ACP runner), cursor-agent.
+- resources.pak holds the browser's WebUI pages (new tab, Spaces UI).
+- Helpers/ego-browser is the agent CLI binary.
+
+Use what you learn to align our CraftOpenLite with how ego lite really behaves: Spaces model and task-space lifecycle (create, claim, use, hand off, take over, complete, close), agent task state shown per Space, the ego home chat layout and omnibox, how each agent CLI is launched and streamed (codex app-server JSON-RPC, opencode, antigravity, claude-code ACP/stream-json), and the database schema for chats and history. Write all code yourself in our project; do not copy ego lite's bundled files, assets, logos or names into the app.
+
+Then finish and polish everything from the original request: Linux packaging (AppImage, deb, rpm, tar.gz, .desktop), the agent panel with Claude Code, Codex, Antigravity and OpenCode, live model lists plus free model choice, each CLI's / commands and @ mentions with autocomplete, chat history tabs with search/rename/delete, Gemini/ChatGPT style streaming animations. Make sure `npm start` runs on Linux (including --no-sandbox when run as root) and add a smoke test script (`npm test`) that checks main modules load and the control API answers.

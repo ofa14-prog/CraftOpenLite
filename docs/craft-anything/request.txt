@@ -1,0 +1,18 @@
+Recreate ego lite as our own browser named "CraftOpenLite", built with Electron + TypeScript-free plain JavaScript (Node 22), so it runs on Linux, Windows and macOS. Linux support is mandatory: provide electron-builder targets AppImage, deb, rpm and tar.gz, a .desktop entry and icon.
+
+Browser core (same behaviour as ego lite):
+- Chromium-based tabbed browser with address bar, back/forward/reload, bookmarks bar, downloads, history, new-tab page.
+- "Spaces": isolated workspaces inside the same browser window. Space 0 is the person's own Space. Each agent task gets its own Space (separate partition/session, own tabs) so agents never take the person's tabs. A Spaces rail shows which Space has an agent running; the person can take over, hand back, or stop it.
+- Agent automation endpoint: the app starts Chromium with a remote debugging port on 127.0.0.1 and runs a local HTTP control API (spaces create/list/claim/hand-off/complete/close, tabs, snapshot, navigate, click, fill, evaluate, screenshot). Ship a `craft-browser` Node CLI and a skill file (skills/craft-browser/SKILL.md) so Claude Code, Codex, OpenCode and Antigravity can drive the browser with JavaScript snippets, like ego-browser does. Page snapshot = accessibility-tree style structured text with element refs.
+- Optional Chrome data import on first launch (bookmarks and history from ~/.config/google-chrome on Linux).
+
+AI agent panel (new feature, must be complete):
+- A right side panel, toggled from the toolbar, styled with the browser theme (dark/light, glassy surfaces, rounded corners).
+- Backends: Claude Code (`claude`), Codex (`codex`), Antigravity (`antigravity` / `agy`), OpenCode (`opencode`). Detect which are installed on PATH, show version and status.
+- Model list is fetched from each CLI when possible (opencode models, codex model list, claude model aliases plus API listing), with a free-text model field so any model id can be chosen.
+- The panel runs the selected CLI in the background in headless/stream mode (claude -p --output-format stream-json, codex exec --json, opencode run, antigravity chat) and streams tokens into the chat.
+- Supports the CLI's slash commands (/ menu with each CLI's commands, e.g. /model /clear /compact /init /review /cost) and @ mentions (@file from the working folder, @tab for the current page content, @space), with autocomplete popovers.
+- History: every conversation saved locally (JSON in userData), a history tab listing past chats with search, rename, delete; multiple chat tabs open at once.
+- Chat UX and text animations modelled on Gemini and ChatGPT: streaming token fade-in, typing cursor, shimmer "thinking" indicator, smooth auto-scroll, message enter animations, markdown rendering with code blocks and copy buttons, stop/regenerate, tool-call cards that expand.
+
+Deliver a working project with package.json scripts: `npm start`, `npm run dist:linux`. Keep code clean and documented in a README (English and Turkish).

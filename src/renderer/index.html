@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: http: https: craft:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'">
+  <title>CraftOpenLite</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Spaces rail: Space 0 is the person's; every agent task gets its own Space -->
+    <nav id="rail" aria-label="Spaces">
+      <div class="rail-logo" title="CraftOpenLite"><img class="logo-mark" src="icon.png" alt="CraftOpenLite"></div>
+      <div id="rail-spaces" class="rail-spaces"></div>
+      <div class="rail-bottom">
+        <button id="rail-new-space" class="rail-btn" title="New Space (Ctrl+Shift+N)" aria-label="New Space">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button id="rail-theme" class="rail-btn" title="Light / dark" aria-label="Toggle theme">
+          <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+        <button id="rail-settings" class="rail-btn" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <main id="main">
+      <div id="tabstrip">
+        <div id="space-title" class="space-title"></div>
+        <div id="tabs" class="tabs" role="tablist"></div>
+        <button id="new-tab" class="icon-btn small" title="New tab (Ctrl+T)" aria-label="New tab">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <div id="toolbar">
+        <button id="btn-back" class="icon-btn" title="Back (Alt+Left)" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button id="btn-forward" class="icon-btn" title="Forward (Alt+Right)" aria-label="Forward"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+        <button id="btn-reload" class="icon-btn" title="Reload (Ctrl+R)" aria-label="Reload">
+          <svg class="i-reload" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+          <svg class="i-stop" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <div id="omnibox" class="omnibox">
+          <span id="omni-icon" class="omni-icon" aria-hidden="true"></span>
+          <input id="address" type="text" spellcheck="false" autocomplete="off" placeholder="Search or enter address" aria-label="Address and search bar">
+          <button id="btn-star" class="icon-btn small" title="Bookmark this page (Ctrl+D)" aria-label="Bookmark"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button>
+        </div>
+        <button id="btn-downloads" class="icon-btn" title="Downloads (Ctrl+J)" aria-label="Downloads">
+          <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          <span id="dl-badge" class="badge" hidden></span>
+        </button>
+        <button id="btn-panel" class="icon-btn panel-toggle" title="AI agent panel (Ctrl+Shift+A)" aria-label="AI agent panel">
+          <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18.5 15l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>
+          <span>Agent</span>
+        </button>
+        <button id="btn-menu" class="icon-btn" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></svg></button>
+      </div>
+
+      <div id="bookmarks-bar" class="bookmarks-bar"></div>
+      <div id="space-banner" class="space-banner" hidden></div>
+      <div id="find-bar" class="find-bar" hidden>
+        <input id="find-input" type="text" placeholder="Find in page" spellcheck="false">
+        <span id="find-count"></span>
+        <button id="find-prev" class="icon-btn small" aria-label="Previous match"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button id="find-next" class="icon-btn small" aria-label="Next match"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button id="find-close" class="icon-btn small" aria-label="Close find"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div id="content" class="content"><div id="content-still" class="content-still"></div></div>
+    </main>
+
+    <div id="panel-resizer" class="panel-resizer" title="Drag to resize"></div>
+    <aside id="panel" class="panel" aria-label="AI agent panel"></aside>
+  </div>
+
+  <div id="suggest" class="popover suggest" hidden></div>
+  <div id="popover" class="popover menu" hidden></div>
+  <div id="modal" class="modal-wrap" hidden></div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="markdown.js"></script>
+  <script src="app.js"></script>
+  <script src="panel.js"></script>
+</body>
+</html>

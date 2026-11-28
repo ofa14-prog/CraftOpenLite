@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=CraftOpenLite
+GenericName=Web Browser
+Comment=Browse the web side by side with your AI agents
+Exec=craftopenlite %U
+Icon=craftopenlite
+Terminal=false
+StartupNotify=true
+StartupWMClass=CraftOpenLite
+Categories=Network;WebBrowser;
+Keywords=browser;web;agent;ai;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=craftopenlite
