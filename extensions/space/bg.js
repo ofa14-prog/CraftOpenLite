@@ -108,7 +108,8 @@ const CALLS = {
   async focusWindow({ targetId }) {
     const w = await windowOfTarget(targetId);
     if (!w) return false;
-    await chrome.windows.update(w.windowId, { focused: true, state: 'normal' });
+    const win = await chrome.windows.get(w.windowId);
+    await chrome.windows.update(w.windowId, win.state === 'minimized' ? { focused: true, state: 'normal' } : { focused: true });
     await chrome.tabs.update(w.tabId, { active: true });
     return true;
   },

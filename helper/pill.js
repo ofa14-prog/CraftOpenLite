@@ -2,8 +2,8 @@
 /**
  * The control pill shown at the bottom of every page in an agent Space, as in
  * ego lite: spinner, task name, "Agent is in control", Take over and Stop.
- * It lives in a closed shadow root so the page cannot restyle it, and talks to
- * the helper through a CDP binding.
+ * It lives in a closed shadow root so the page cannot restyle it. Button presses
+ * wait in window.__craftPillQueue until the helper collects them.
  */
 const PILL_SOURCE = String.raw`(() => {
   if (window.__craftPill) return;
@@ -24,7 +24,8 @@ const PILL_SOURCE = String.raw`(() => {
   const spinner = '<svg class="spin" viewBox="0 0 16 16" fill="none"><g stroke="#fff" stroke-width="1.6" stroke-linecap="round">' +
     '<path d="M8 1.5v3" opacity="1"/><path d="M8 11.5v3" opacity=".35"/><path d="M1.5 8h3" opacity=".55"/><path d="M11.5 8h3" opacity=".8"/>' +
     '<path d="M3.4 3.4l2.1 2.1" opacity=".45"/><path d="M10.5 10.5l2.1 2.1" opacity=".25"/><path d="M3.4 12.6l2.1-2.1" opacity=".65"/><path d="M10.5 5.5l2.1-2.1" opacity=".9"/></g></svg>';
-  const send = (action) => { try { window.__craftSpaceControl(JSON.stringify({ action, spaceId: last && last.spaceId })); } catch (e) {} };
+  // The helper collects these from agent pages (no CDP binding, so no Runtime domain).
+  const send = (action) => { (window.__craftPillQueue = window.__craftPillQueue || []).push({ action, spaceId: last && last.spaceId }); };
   const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function mount() {
     if (host && host.isConnected) return;

@@ -23,7 +23,6 @@ const { PILL_SOURCE } = require('./pill');
 const PAGE_BUDGET = Number(process.env.CRAFT_BROWSER_PAGE_BUDGET) > 0 ? Number(process.env.CRAFT_BROWSER_PAGE_BUDGET) : 8;
 const AGENT_IDLE_MS = 20000;
 const CONTROL_WAIT_TIMEOUT_MS = 600000;
-const BINDING = '__craftSpaceControl';
 
 class SpaceError extends Error {
   constructor(code, message, status = 409) {
@@ -44,6 +43,7 @@ class Spaces extends EventEmitter {
     this.pendingAgentTargets = new Map(); // targetId -> spaceId (created by us, not yet seen)
     this.#addSpace({ id: 0, name: 'Space', createdBy: 'user', ownership: 'user' });
     setInterval(() => this.#expireAgentActivity(), 2000).unref();
+    setInterval(() => this.#collectPillActions(), 400).unref();
   }
 
   async start() {
@@ -51,7 +51,6 @@ class Spaces extends EventEmitter {
     this.cdp.on('Target.targetInfoChanged', ({ targetInfo }) => this.#onInfo(targetInfo));
     this.cdp.on('Target.targetDestroyed', ({ targetId }) => this.#onGone(targetId));
     this.cdp.on('Target.detachedFromTarget', ({ targetId }) => targetId && this.#onGone(targetId));
-    this.cdp.on('Runtime.bindingCalled', (p, sessionId) => this.#onBinding(p, sessionId));
     await this.cdp.send('Target.setDiscoverTargets', { discover: true });
     const { targetInfos } = await this.cdp.send('Target.getTargets');
     for (const info of targetInfos) await this.#onTarget(info).catch(() => {});
@@ -394,7 +393,14 @@ class Spaces extends EventEmitter {
       return { shown: true };
     }
     if (space.windowId) {
+      // Open the Space where the person's window is, at the same size.
+      const person = this.personTab();
+      const ref = person ? await this.cdp.send('Browser.getWindowForTarget', { targetId: person.id }).catch(() => null) : null;
       await this.cdp.send('Browser.setWindowBounds', { windowId: space.windowId, bounds: { windowState: 'normal' } }).catch(() => {});
+      await new Promise((r) => setTimeout(r, 250));
+      const b = ref && ref.bounds;
+      const bounds = b && b.windowState === 'normal' ? { left: b.left, top: b.top, width: b.width, height: b.height } : { windowState: b && b.windowState === 'fullscreen' ? 'fullscreen' : 'maximized' };
+      await this.cdp.send('Browser.setWindowBounds', { windowId: space.windowId, bounds }).catch(() => {});
     }
     if (space.activeTabId) await this.cdp.send('Target.activateTarget', { targetId: space.activeTabId }).catch(() => {});
     if (this.bridge && space.activeTabId) await this.bridge.call('focusWindow', { targetId: space.activeTabId }).catch(() => {});
@@ -575,7 +581,6 @@ class Spaces extends EventEmitter {
 
   async #preparePill(tab) {
     const page = tab.view.webContents;
-    await page.send('Runtime.addBinding', { name: BINDING }).catch(() => {});
     await page.send('Page.addScriptToEvaluateOnNewDocument', { source: PILL_SOURCE }).catch(() => {});
     await this.#renderPill(tab);
   }
@@ -598,21 +603,30 @@ class Spaces extends EventEmitter {
     await tab.view.webContents.send('Runtime.evaluate', { expression: `${PILL_SOURCE};window.__craftPill && window.__craftPill(${state})` }).catch(() => {});
   }
 
-  #onBinding(p, sessionId) {
-    if (p.name !== BINDING) return;
-    const tab = [...this.tabs.values()].find((t) => t.view.webContents.sessionId === sessionId);
-    if (!tab) return;
-    let msg;
+  /** Take over / Hand back / Stop pressed in a page's control pill. */
+  async #collectPillActions() {
+    if (this.collecting) return;
+    this.collecting = true;
     try {
-      msg = JSON.parse(p.payload);
-    } catch {
-      return;
+      for (const space of this.spaces.values()) {
+        if (space.id === 0 || space.ownership === 'user') continue;
+        const tab = space.activeTabId && this.tabs.get(space.activeTabId);
+        if (!tab || !tab.view.webContents.sessionId) continue;
+        const res = await tab.view.webContents.send('Runtime.evaluate', {
+          expression: '(() => { const q = window.__craftPillQueue || []; window.__craftPillQueue = []; return q; })()',
+          returnByValue: true,
+        }, 2000).catch(() => null);
+        const queue = res && res.result && Array.isArray(res.result.value) ? res.result.value : [];
+        for (const msg of queue) {
+          if (Number(msg.spaceId) !== space.id) continue;
+          if (msg.action === 'takeover') this.takeOverByUser(space.id);
+          else if (msg.action === 'handback') this.handBackToAgent(space.id);
+          else if (msg.action === 'stop') this.stopSpace(space.id);
+        }
+      }
+    } finally {
+      this.collecting = false;
     }
-    const space = this.spaces.get(tab.spaceId);
-    if (!space || Number(msg.spaceId) !== space.id) return;
-    if (msg.action === 'takeover') this.takeOverByUser(space.id);
-    else if (msg.action === 'handback') this.handBackToAgent(space.id);
-    else if (msg.action === 'stop') this.stopSpace(space.id);
   }
 
   #changed() {
