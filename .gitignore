@@ -3,3 +3,11 @@ dist/
 shots/
 *.log
 .DS_Store
+capture/
+craft.json
+feed.json
+inbox/
+investigation.cany/
+usage.json
+build-activity.log
+checks/
