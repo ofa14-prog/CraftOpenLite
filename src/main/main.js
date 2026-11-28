@@ -159,8 +159,9 @@ function buildMenu() {
 
 function agentPreamble() {
   return [
-    'You are running inside CraftOpenLite, a browser shared by the person and AI agents.',
-    'To use the browser, run `craft-browser skill` and follow its guide: your work happens in your own Space, never in the person\'s tabs.',
+    '(Context from CraftOpenLite: you run inside a browser the person shares with AI agents.',
+    'Only when the task needs a web page, run `craft-browser skill` once and follow its guide; your browsing then happens in your own Space, never in the person\'s tabs.',
+    'Answer other requests directly.)',
     '',
   ].join('\n');
 }
@@ -191,13 +192,42 @@ async function buildPrompt({ text, mentions: list = [], cwd, firstTurn }) {
   return `${firstTurn ? agentPreamble() : ''}${context}${text}`;
 }
 
+/**
+ * A "/name args" message for a CLI that can't expand it in headless mode:
+ * Codex prompts (~/.codex/prompts/name.md) are expanded here, and OpenCode
+ * gets its command through `opencode run --command`. Claude Code and
+ * Antigravity expand their own commands, so their text is sent unchanged.
+ */
+function expandSlashCommand(backend, text, cwd) {
+  const m = /^\/([\w:.-]+)(?:\s+([\s\S]*))?$/.exec(String(text || '').trim());
+  if (!m) return { text };
+  const [, name, rest = ''] = m;
+  if (backend === 'codex' && name.startsWith('prompts:')) {
+    const file = path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'prompts', `${name.slice(8)}.md`);
+    try {
+      const body = fs.readFileSync(file, 'utf8').replace(/^---[\s\S]*?\n---\s*\n/, '');
+      const words = rest.split(/\s+/).filter(Boolean);
+      const expanded = body.replace(/\$ARGUMENTS/g, rest).replace(/\$([1-9])/g, (_, n) => words[Number(n) - 1] || '');
+      return { text: expanded };
+    } catch {
+      return { text };
+    }
+  }
+  if (backend === 'opencode') {
+    const known = backends.slashCommands('opencode', cwd).some((c) => c.name === name && !c.local);
+    if (known) return { text, command: name, args: rest };
+  }
+  return { text };
+}
+
 async function startAgentRun(payload) {
   const detected = (await backends.detectBackends()).find((b) => b.id === payload.backend);
   if (!detected || !detected.installed) {
     throw new Error(`${payload.backend} is not installed. Install it with: ${backends.BACKENDS[payload.backend] ? backends.BACKENDS[payload.backend].install : 'its installer'}`);
   }
   const cwd = payload.cwd && fs.existsSync(payload.cwd) ? payload.cwd : os.homedir();
-  const prompt = await buildPrompt({ text: payload.text, mentions: payload.mentions, cwd, firstTurn: !payload.sessionId });
+  const slash = expandSlashCommand(payload.backend, payload.text, cwd);
+  const prompt = slash.command ? slash.args : await buildPrompt({ text: slash.text, mentions: payload.mentions, cwd, firstTurn: !payload.sessionId });
   if (!shimDir) shimDir = writeShims(app);
   const run = new AgentRun({
     backend: payload.backend,
@@ -208,6 +238,7 @@ async function startAgentRun(payload) {
     cwd,
     mode: payload.mode || 'safe',
     fork: Boolean(payload.fork),
+    command: slash.command,
     env: {
       PATH: `${shimDir}${path.delimiter}${process.env.PATH || ''}`,
       CRAFT_AGENT: detected.name,
@@ -326,7 +357,7 @@ function registerIpc() {
   // AI panel
   handle('agent:backends', (force) => backends.detectBackends(force));
   handle('agent:models', (id, force) => backends.listModels(id, force));
-  handle('agent:commands', (id) => backends.slashCommands(id));
+  handle('agent:commands', (id, cwd) => backends.slashCommands(id, cwd || os.homedir()));
   handle('agent:send', (payload) => startAgentRun(payload));
   handle('agent:stop', (runId) => {
     const run = runs.get(runId);

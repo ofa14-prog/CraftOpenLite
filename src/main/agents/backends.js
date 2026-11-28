@@ -15,6 +15,7 @@ const path = require('node:path');
 const { execFile, execFileSync } = require('node:child_process');
 
 const isWin = process.platform === 'win32';
+const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
 
 // ---------------------------------------------------------------- PATH
 
@@ -153,8 +154,8 @@ const BACKENDS = {
   antigravity: {
     id: 'antigravity',
     name: 'Antigravity',
-    binaries: ['antigravity', 'agy'],
-    install: 'Install Antigravity from antigravity.google and enable its command-line tool',
+    binaries: ['agy', 'antigravity'],
+    install: 'Install the Antigravity CLI (agy) from antigravity.google',
     fallbackModels: ['default'],
   },
   opencode: {
@@ -270,14 +271,34 @@ async function opencodeModels(file) {
   return { models, source: 'fallback' };
 }
 
+/**
+ * `agy models` prints one model per line, sometimes as "label<TAB>model (effort)".
+ * The same model can appear once per reasoning effort; they are merged.
+ */
+function parseAntigravityModels(text) {
+  const byModel = new Map();
+  for (const raw of text.replace(ANSI_RE, '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || /^(usage|available|models?:)/i.test(line)) continue;
+    const tab = line.indexOf('\t');
+    const body = (tab >= 0 ? line.slice(tab + 1) : line).replace(/^(?:[*•-]\s+)+/u, '').trim();
+    if (!body) continue;
+    const m = /^(.*?)\s+\(([^()]+)\)$/u.exec(body);
+    const model = (m ? m[1] : body).trim();
+    const effort = m ? m[2].trim().toLowerCase() : null;
+    const efforts = byModel.get(model) || [];
+    if (effort && !efforts.includes(effort)) efforts.push(effort);
+    byModel.set(model, efforts);
+  }
+  return [...byModel.entries()].map(([id, efforts]) => ({ id, label: efforts.length ? `${id} (${efforts.join(', ')})` : id, efforts }));
+}
+
 async function antigravityModels(file) {
   const models = [{ id: 'default', label: 'Default (chosen in Antigravity)' }];
-  for (const args of [['models'], ['chat', '--list-models']]) {
-    const r = await run(file, args, { timeout: 8000 });
-    if (r.ok && r.stdout.trim()) {
-      const parsed = parseModelText(r.stdout);
-      if (parsed.length) return { models: uniq([...models, ...parsed]), source: `${path.basename(file)} ${args.join(' ')}` };
-    }
+  const r = await run(file, ['models'], { timeout: 15000 });
+  if (r.ok && r.stdout.trim()) {
+    const parsed = parseAntigravityModels(r.stdout);
+    if (parsed.length) return { models: uniq([...models, ...parsed]), source: `${path.basename(file)} models` };
   }
   return { models, source: 'fallback (type any model id)' };
 }
@@ -315,8 +336,95 @@ async function listModels(id, force = false) {
   return value;
 }
 
-function slashCommands(id) {
-  return [...LOCAL_COMMANDS, ...(BACKEND_COMMANDS[id] || []).map((c) => ({ ...c, local: false }))];
+// ---------------------------------------------------------------- custom commands on disk
+
+/** Read the `description:` line of a Markdown command's front matter, or its first line. */
+function describeFile(file) {
+  try {
+    const text = fs.readFileSync(file, 'utf8').slice(0, 4000);
+    const fm = /^---\s*\n([\s\S]*?)\n---/.exec(text);
+    if (fm) {
+      const d = /^description:\s*["']?(.+?)["']?\s*$/m.exec(fm[1]);
+      if (d) return d[1].slice(0, 120);
+    }
+    const first = text.replace(/^---[\s\S]*?\n---\s*\n/, '').split('\n').find((l) => l.trim());
+    return first ? first.replace(/^#+\s*/, '').trim().slice(0, 120) : '';
+  } catch {
+    return '';
+  }
+}
+
+/** Markdown files under `dir` as commands; sub-folders become `folder:name`. */
+function markdownCommands(dir, { prefix = '', source, depth = 3 } = {}) {
+  const out = [];
+  const walk = (d, parts, left) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(d, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const full = path.join(d, e.name);
+      if (e.isDirectory() && left > 0) walk(full, [...parts, e.name], left - 1);
+      else if (e.isFile() && e.name.endsWith('.md')) {
+        out.push({ name: prefix + [...parts, e.name.slice(0, -3)].join(':'), description: describeFile(full) || source, source, local: false });
+      }
+    }
+  };
+  walk(dir, [], depth);
+  return out;
+}
+
+/** Skills folders (`<name>/SKILL.md`): Claude Code runs them as /name. */
+function skillCommands(dir, source) {
+  const out = [];
+  try {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, e.name, 'SKILL.md');
+      if ((e.isDirectory() || e.isSymbolicLink()) && fs.existsSync(file)) out.push({ name: e.name, description: describeFile(file) || source, source, local: false });
+    }
+  } catch {
+    /* no skills here */
+  }
+  return out;
+}
+
+/** The person's and the project's own commands for one CLI. */
+function customCommands(id, cwd) {
+  const home = os.homedir();
+  const project = cwd && fs.existsSync(cwd) ? cwd : null;
+  const list = [];
+  if (id === 'claude') {
+    const cfg = process.env.CLAUDE_CONFIG_DIR || path.join(home, '.claude');
+    list.push(...markdownCommands(path.join(cfg, 'commands'), { source: 'your command' }));
+    list.push(...skillCommands(path.join(cfg, 'skills'), 'your skill'));
+    if (project) {
+      list.push(...markdownCommands(path.join(project, '.claude', 'commands'), { source: 'project command' }));
+      list.push(...skillCommands(path.join(project, '.claude', 'skills'), 'project skill'));
+    }
+  } else if (id === 'codex') {
+    const cfg = process.env.CODEX_HOME || path.join(home, '.codex');
+    list.push(...markdownCommands(path.join(cfg, 'prompts'), { prefix: 'prompts:', source: 'your prompt', depth: 0 }));
+  } else if (id === 'opencode') {
+    const cfg = path.join(process.env.XDG_CONFIG_HOME || path.join(home, '.config'), 'opencode');
+    for (const sub of ['command', 'commands']) {
+      list.push(...markdownCommands(path.join(cfg, sub), { source: 'your command' }));
+      if (project) list.push(...markdownCommands(path.join(project, '.opencode', sub), { source: 'project command' }));
+    }
+  } else if (id === 'antigravity') {
+    const cfg = path.join(home, '.gemini', 'antigravity-cli');
+    list.push(...markdownCommands(path.join(cfg, 'commands'), { source: 'your command' }));
+    if (project) list.push(...markdownCommands(path.join(project, '.agents', 'workflows'), { source: 'project workflow', depth: 0 }));
+  }
+  return list;
+}
+
+/** Everything the "/" menu offers for one backend: panel commands, built-ins, then custom ones. */
+function slashCommands(id, cwd) {
+  const all = [...LOCAL_COMMANDS, ...(BACKEND_COMMANDS[id] || []).map((c) => ({ ...c, local: false })), ...customCommands(id, cwd)];
+  const seen = new Set();
+  return all.filter((c) => (seen.has(c.name) ? false : seen.add(c.name)));
 }
 
 /**
@@ -333,8 +441,9 @@ function buildCommand(o) {
       if (o.sessionId) args.push('--resume', o.sessionId);
       if (o.sessionId && o.fork) args.push('--fork-session');
       args.push('--permission-mode', o.mode === 'full' ? 'bypassPermissions' : o.mode === 'edit' ? 'acceptEdits' : 'default');
-      // Let the agent drive CraftOpenLite with the craft-browser CLI.
-      if (o.mode !== 'safe') args.push('--allowedTools', 'Bash(craft-browser:*)');
+      // Browsing in its own Space is allowed in every mode; "safe" only
+      // keeps the agent from changing files or running other commands.
+      args.push('--allowedTools', 'Bash(craft-browser:*)');
       return { file: o.bin, args, format: 'claude', stdin: o.prompt };
     }
     case 'codex': {
@@ -351,18 +460,22 @@ function buildCommand(o) {
       const args = ['run', '--format', 'json'];
       if (model) args.push('--model', model);
       if (o.sessionId) args.push('--session', o.sessionId);
-      args.push(o.prompt);
+      if (o.command) args.push('--command', o.command);
+      if (o.prompt) args.push(o.prompt);
       return { file: o.bin, args, format: 'opencode' };
     }
     case 'antigravity': {
-      const args = ['chat'];
+      // agy print mode: one turn, plain text on stdout. A conversation id
+      // continues an earlier chat; the runner finds the id after the turn.
+      const args = o.sessionId ? ['--conversation', o.sessionId] : ['--new-project'];
+      if (o.mode === 'full') args.push('--dangerously-skip-permissions');
       if (model) args.push('--model', model);
-      args.push(o.prompt);
-      return { file: o.bin, args, format: 'text' };
+      args.push('--print-timeout', '30m', '-p', o.prompt);
+      return { file: o.bin, args, format: 'antigravity' };
     }
     default:
       throw new Error(`unknown backend ${o.backend}`);
   }
 }
 
-module.exports = { BACKENDS, detectBackends, listModels, slashCommands, buildCommand, which, ensureLoginPath, parseModelText, LOCAL_COMMANDS };
+module.exports = { BACKENDS, detectBackends, listModels, slashCommands, customCommands, buildCommand, which, ensureLoginPath, parseModelText, parseAntigravityModels, LOCAL_COMMANDS };

@@ -12,9 +12,12 @@
  *   done      { code, stopped }
  */
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { spawn, execFile } = require('node:child_process');
 const { EventEmitter } = require('node:events');
-const { buildCommand } = require('./backends');
+const backends = require('./backends');
 
 const ANSI = /\x1b\[[0-9;?]*[ -/]*[@-~]/g;
 const isWin = process.platform === 'win32';
@@ -47,8 +50,9 @@ class AgentRun extends EventEmitter {
   }
 
   start() {
-    const cmd = buildCommand(this.o);
+    const cmd = backends.buildCommand(this.o);
     this.format = cmd.format;
+    this.startedAt = Date.now();
     const useShell = isWin && /\.(cmd|bat)$/i.test(cmd.file);
     try {
       this.child = spawn(cmd.file, cmd.args, {
@@ -79,6 +83,10 @@ class AgentRun extends EventEmitter {
       if (this.buffer.trim()) this.#onLine(this.buffer);
       this.buffer = '';
       this.#flushSmooth(true);
+      if (this.format === 'antigravity' && !this.o.sessionId) {
+        const id = latestAntigravityConversation(this.startedAt);
+        if (id) this.#emit('init', { sessionId: id });
+      }
       if (code && !this.stopped) {
         const tail = this.stderr.replace(ANSI, '').trim().split('\n').slice(-8).join('\n');
         if (tail) this.#emit('error', { message: tail });
@@ -162,7 +170,7 @@ class AgentRun extends EventEmitter {
 
   // ------------------------------------------------------------ parsing
   #onStdout(chunk) {
-    if (this.format === 'text') {
+    if (this.format === 'text' || this.format === 'antigravity') {
       const clean = chunk.replace(ANSI, '');
       if (clean) this.#smooth(clean);
       return;
@@ -339,4 +347,23 @@ class AgentRun extends EventEmitter {
   }
 }
 
-module.exports = { AgentRun };
+/**
+ * Antigravity CLI keeps each conversation in ~/.gemini/antigravity-cli/brain/<id>/.
+ * The one written during this turn is the conversation to continue next time.
+ */
+function latestAntigravityConversation(since) {
+  const dir = path.join(os.homedir(), '.gemini', 'antigravity-cli', 'brain');
+  let best = null;
+  try {
+    for (const name of fs.readdirSync(dir)) {
+      const st = fs.statSync(path.join(dir, name));
+      if (!st.isDirectory() || st.mtimeMs < since - 2000) continue;
+      if (!best || st.mtimeMs > best.mtime) best = { id: name, mtime: st.mtimeMs };
+    }
+  } catch {
+    return null;
+  }
+  return best ? best.id : null;
+}
+
+module.exports = { AgentRun, latestAntigravityConversation };

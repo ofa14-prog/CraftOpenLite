@@ -409,8 +409,10 @@
   }
 
   async function loadCommands(backend) {
-    if (!P.commands[backend]) P.commands[backend] = await window.craft.agent.commands(backend);
-    return P.commands[backend];
+    const cwd = (active() && active().cwd) || '';
+    const key = `${backend}\n${cwd}`;
+    if (!P.commands[key]) P.commands[key] = await window.craft.agent.commands(backend, cwd);
+    return P.commands[key];
   }
 
   async function modelMenu(anchor) {
@@ -582,12 +584,12 @@
     const u = m.usage;
     const usage = u ? `${fmtTokens(u.inputTokens)} in · ${fmtTokens(u.outputTokens)} out${u.costUsd ? ` · $${u.costUsd.toFixed(4)}` : ''}` : '';
     const lastAssistant = [...chat.messages].reverse().find((x) => x.role === 'assistant') === m;
-    actions.replaceChildren(
+    actions.replaceChildren(...[
       el('button', { title: 'Copy answer', onclick: (e) => { copy(textOf(m)); flash(e.currentTarget); } }, icon(I.copy), 'Copy'),
       lastAssistant && !chat.demo ? el('button', { title: 'Regenerate', onclick: () => regenerate(chat, m) }, icon(I.redo), 'Regenerate') : null,
       m.status === 'stopped' ? el('span', { class: 'stopped-note' }, 'Stopped') : null,
       usage ? el('span', { class: 'meta' }, usage) : null,
-    );
+    ].filter(Boolean));
   }
 
   /** Markdown, then fade in the characters that arrived in the last ~650 ms. */
@@ -684,12 +686,12 @@
     } catch {
       /* raw text */
     }
-    card.querySelector('.t-body').replaceChildren(
+    card.querySelector('.t-body').replaceChildren(...[
       el('div', { class: 't-label' }, 'Input'),
       el('pre', {}, input || '—'),
       t.output !== undefined && t.output !== null ? el('div', { class: 't-label' }, t.status === 'error' ? 'Error' : 'Result') : null,
       t.output !== undefined && t.output !== null ? el('pre', {}, t.output || '(empty)') : null,
-    );
+    ].filter(Boolean));
   }
 
   // ================================================================ scrolling

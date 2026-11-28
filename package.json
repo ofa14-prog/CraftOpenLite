@@ -2,13 +2,13 @@
   "name": "craftopenlite",
   "productName": "CraftOpenLite",
   "version": "1.0.0",
-  "description": "CraftOpenLite – a Chromium browser where you and your AI agents work side by side in separate Spaces, with a built-in AI agent panel.",
+  "description": "CraftOpenLite, a Chromium browser where you and your AI agents work side by side in separate Spaces, with a built-in AI agent panel.",
   "license": "MIT",
   "author": {
     "name": "CraftOpenLite contributors",
     "email": "craftopenlite@users.noreply.github.com"
   },
-  "homepage": "https://github.com/craftopenlite/craftopenlite",
+  "homepage": "https://github.com/ofa14-prog/CraftOpenLite",
   "main": "src/main/main.js",
   "bin": {
     "craft-browser": "bin/craft-browser.js"
@@ -48,14 +48,31 @@
       "package.json"
     ],
     "extraResources": [
-      { "from": "bin", "to": "bin" },
-      { "from": "skills", "to": "skills" }
+      {
+        "from": "bin",
+        "to": "bin"
+      },
+      {
+        "from": "skills",
+        "to": "skills"
+      }
     ],
     "protocols": [
-      { "name": "Web pages", "schemes": ["http", "https"] }
+      {
+        "name": "Web pages",
+        "schemes": [
+          "http",
+          "https"
+        ]
+      }
     ],
     "linux": {
-      "target": ["AppImage", "deb", "rpm", "tar.gz"],
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm",
+        "tar.gz"
+      ],
       "icon": "build/icons",
       "category": "Network;WebBrowser",
       "maintainer": "CraftOpenLite contributors <craftopenlite@users.noreply.github.com>",
@@ -77,22 +94,47 @@
           "StartupWMClass": "CraftOpenLite",
           "Terminal": "false"
         }
-      }
+      },
+      "syncDesktopName": true
     },
     "deb": {
-      "depends": ["libgtk-3-0", "libnss3", "libxss1", "libxtst6", "xdg-utils", "libatspi2.0-0", "libuuid1", "libsecret-1-0"]
+      "depends": [
+        "libgtk-3-0",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ]
     },
     "rpm": {
-      "depends": ["gtk3", "nss", "libXScrnSaver", "libXtst", "xdg-utils", "at-spi2-core", "libuuid"]
+      "depends": [
+        "gtk3",
+        "nss",
+        "libXScrnSaver",
+        "libXtst",
+        "xdg-utils",
+        "at-spi2-core",
+        "libuuid"
+      ]
     },
     "win": {
-      "target": ["nsis", "zip"],
+      "target": [
+        "nsis",
+        "zip"
+      ],
       "icon": "build/icon.png"
     },
     "mac": {
-      "target": ["dmg", "zip"],
+      "target": [
+        "dmg",
+        "zip"
+      ],
       "icon": "build/icon.png",
       "category": "public.app-category.productivity"
     }
-  }
+  },
+  "desktopName": "craftopenlite.desktop"
 }
