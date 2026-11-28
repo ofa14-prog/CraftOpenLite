@@ -11,3 +11,4 @@ investigation.cany/
 usage.json
 build-activity.log
 checks/
+agent-session.jsonl
